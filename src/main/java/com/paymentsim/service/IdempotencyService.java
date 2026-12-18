@@ -101,7 +101,8 @@ public class IdempotencyService {
         String canonical = request.merchantId().trim() + "|"
                 + request.customerId().trim() + "|"
                 + request.amount().stripTrailingZeros().toPlainString() + "|"
-                + request.currency().trim().toUpperCase();
+                + request.currency().trim().toUpperCase() + "|"
+                + request.simulateFailure();
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hashBytes = digest.digest(canonical.getBytes(StandardCharsets.UTF_8));

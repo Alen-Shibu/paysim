@@ -34,9 +34,15 @@ public class SimulatedPaymentProvider {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public ProviderChargeResult authorize(String transactionReference, BigDecimal amount, String currency) {
+        return authorize(transactionReference, amount, currency, false);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public ProviderChargeResult authorize(String transactionReference, BigDecimal amount,
+                                          String currency, boolean forceFailure) {
         simulateNetworkDelay();
 
-        if (shouldFail(transactionReference)) {
+        if (forceFailure || shouldFail(transactionReference)) {
             throw new ProviderCallException(
                     "Simulated provider timeout/503 while authorizing " + transactionReference);
         }

@@ -20,6 +20,11 @@ public record PaymentRequest(
 
         @NotBlank(message = "currency is required")
         @Size(min = 3, max = 3, message = "currency must be a 3-letter ISO code")
-        String currency
+        String currency,
+
+        boolean simulateFailure
 ) {
+    public PaymentRequest(String merchantId, String customerId, BigDecimal amount, String currency) {
+        this(merchantId, customerId, amount, currency, false);
+    }
 }
