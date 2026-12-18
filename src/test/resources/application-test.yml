@@ -1,0 +1,11 @@
+payment-sim:
+  provider:
+    failure-rate: 0.0
+    min-delay-ms: 0
+    max-delay-ms: 0
+  retry:
+    max-attempts: 3
+    initial-backoff-ms: 10
+    multiplier: 2.0
+  reconciliation:
+    fixed-delay-ms: 3600000
