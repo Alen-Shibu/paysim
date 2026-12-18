@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<header th:fragment="topbar(activePage)" class="topbar">
+    <div class="topbar-brand">Payment Simulator Admin</div>
+    <nav class="nav-links">
+        <a th:href="@{/dashboard}" th:classappend="${activePage == 'transactions'} ? 'active'">Transactions</a>
+        <a th:href="@{/dlq}" th:classappend="${activePage == 'dlq'} ? 'active'">Dead-Letter Queue</a>
+        <a th:href="@{/reconciliation}" th:classappend="${activePage == 'reconciliation'} ? 'active'">Reconciliation</a>
+    </nav>
+</header>
+</body>
+</html>

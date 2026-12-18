@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Reconciliation - Payment Simulator</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: topbar(${activePage})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <h1>Reconciliation Report</h1>
+        <form th:action="@{/dashboard/reconciliation/run}" method="post">
+            <button type="submit" class="btn">Run Reconciliation Now</button>
+        </form>
+    </div>
+
+    <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <section class="panel" th:if="${latestReport != null}">
+        <h2>Latest Report (#<span th:text="${latestReport.id}">1</span>)</h2>
+        <div class="stats-row">
+            <div class="stat-box">
+                <div class="stat-label">Status</div>
+                <div class="stat-value">
+                    <span class="badge"
+                          th:classappend="' badge-' + ${#strings.toLowerCase(latestReport.status)}"
+                          th:text="${latestReport.status}">CLEAN</span>
+                </div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Internal Total</div>
+                <div class="stat-value" th:text="${latestReport.totalInternal}">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Provider Total</div>
+                <div class="stat-value" th:text="${latestReport.totalProvider}">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Matched</div>
+                <div class="stat-value" th:text="${latestReport.matchedCount}">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Mismatches</div>
+                <div class="stat-value" th:text="${latestReport.mismatchCount}">0</div>
+            </div>
+        </div>
+
+        <p th:if="${#lists.isEmpty(latestReport.mismatches)}" class="empty-state">
+            No mismatches detected in the latest reconciliation run.
+        </p>
+
+        <table th:if="${!#lists.isEmpty(latestReport.mismatches)}">
+            <thead>
+            <tr>
+                <th>Transaction Ref</th>
+                <th>Mismatch Type</th>
+                <th>Internal Status</th>
+                <th>Provider Status</th>
+                <th>Internal Amount</th>
+                <th>Provider Amount</th>
+                <th>Details</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="m : ${latestReport.mismatches}">
+                <td class="mono" th:text="${m.transactionReference}">PAY-1</td>
+                <td><span class="badge badge-failed" th:text="${m.mismatchType}">STATUS_MISMATCH</span></td>
+                <td class="mono" th:text="${m.internalStatus != null ? m.internalStatus : '-'}">-</td>
+                <td class="mono" th:text="${m.providerStatus != null ? m.providerStatus : '-'}">-</td>
+                <td class="mono" th:text="${m.internalAmount != null ? m.internalAmount : '-'}">-</td>
+                <td class="mono" th:text="${m.providerAmount != null ? m.providerAmount : '-'}">-</td>
+                <td th:text="${m.details}">Details</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel">
+        <h2>Reconciliation Run History</h2>
+        <p th:if="${#lists.isEmpty(reports)}" class="empty-state">
+            No reconciliation runs recorded yet. Click "Run Reconciliation Now" to execute one.
+        </p>
+        <table th:if="${!#lists.isEmpty(reports)}">
+            <thead>
+            <tr>
+                <th>Run ID</th>
+                <th>Run At</th>
+                <th>Status</th>
+                <th>Internal</th>
+                <th>Provider</th>
+                <th>Matched</th>
+                <th>Mismatches</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${reports}">
+                <td class="mono" th:text="${r.id}">1</td>
+                <td class="mono" th:text="${#temporals.format(r.runAt, 'yyyy-MM-dd HH:mm:ss')}">2026-01-01</td>
+                <td>
+                    <span class="badge"
+                          th:classappend="' badge-' + ${#strings.toLowerCase(r.status)}"
+                          th:text="${r.status}">CLEAN</span>
+                </td>
+                <td class="mono" th:text="${r.totalInternal}">0</td>
+                <td class="mono" th:text="${r.totalProvider}">0</td>
+                <td class="mono" th:text="${r.matchedCount}">0</td>
+                <td class="mono" th:text="${r.mismatchCount}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

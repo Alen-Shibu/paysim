@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Transactions - Payment Simulator</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: topbar(${activePage})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <h1>Transactions</h1>
+    </div>
+
+    <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <div class="stats-row">
+        <div class="stat-box">
+            <div class="stat-label">Total</div>
+            <div class="stat-value" th:text="${totalCount}">0</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Authorized</div>
+            <div class="stat-value" th:text="${authorizedCount}">0</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Completed</div>
+            <div class="stat-value" th:text="${completedCount}">0</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Failed</div>
+            <div class="stat-value" th:text="${failedCount}">0</div>
+        </div>
+    </div>
+
+    <section class="panel">
+        <h2>Submit Simulated Payment</h2>
+        <form th:action="@{/dashboard/payments}" method="post" class="form-grid">
+            <div class="form-field">
+                <label for="merchantId">Merchant ID</label>
+                <input id="merchantId" name="merchantId" type="text" value="MERCH-001" required>
+            </div>
+            <div class="form-field">
+                <label for="customerId">Customer ID</label>
+                <input id="customerId" name="customerId" type="text" value="CUST-101" required>
+            </div>
+            <div class="form-field">
+                <label for="amount">Amount</label>
+                <input id="amount" name="amount" type="number" step="0.01" min="0.01" value="125.00" required>
+            </div>
+            <div class="form-field">
+                <label for="currency">Currency</label>
+                <input id="currency" name="currency" type="text" maxlength="3" value="USD" style="min-width: 70px; width: 70px;" required>
+            </div>
+            <div class="form-field">
+                <label for="idempotencyKey">Idempotency Key (optional)</label>
+                <input id="idempotencyKey" name="idempotencyKey" type="text" placeholder="auto-generated if blank">
+            </div>
+            <div class="checkbox-field">
+                <input id="simulateFailure" name="simulateFailure" type="checkbox" value="true">
+                <label for="simulateFailure">Force Provider Failure</label>
+            </div>
+            <button type="submit" class="btn">Submit Payment</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>Transaction Ledger</h2>
+        <p th:if="${#lists.isEmpty(transactions)}" class="empty-state">No transactions recorded yet.</p>
+        <table th:if="${!#lists.isEmpty(transactions)}">
+            <thead>
+            <tr>
+                <th>Reference ID</th>
+                <th>Idempotency Key</th>
+                <th>Merchant / Customer</th>
+                <th>Amount</th>
+                <th>State</th>
+                <th>Created At</th>
+                <th>Updated At</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="tx : ${transactions}">
+                <td class="mono" th:text="${tx.referenceId}">PAY-1</td>
+                <td class="mono" th:text="${tx.idempotencyKey}">key-1</td>
+                <td>
+                    <span th:text="${tx.merchantId}">MERCH</span> /
+                    <span th:text="${tx.customerId}">CUST</span>
+                </td>
+                <td class="mono" th:text="${tx.amount + ' ' + tx.currency}">100.00 USD</td>
+                <td>
+                    <span class="badge"
+                          th:classappend="' badge-' + ${#strings.toLowerCase(tx.status)}"
+                          th:text="${tx.status}">AUTHORIZED</span>
+                </td>
+                <td class="mono" th:text="${#temporals.format(tx.createdAt, 'yyyy-MM-dd HH:mm:ss')}">2026-01-01</td>
+                <td class="mono" th:text="${#temporals.format(tx.updatedAt, 'yyyy-MM-dd HH:mm:ss')}">2026-01-01</td>
+                <td class="actions-cell">
+                    <form th:if="${tx.status.name() == 'AUTHORIZED' or tx.status.name() == 'CAPTURED' or tx.status.name() == 'SETTLED'}"
+                          th:action="@{/dashboard/payments/{ref}/webhook(ref=${tx.referenceId})}" method="post">
+                        <input type="hidden" name="eventType" value="payment.succeeded">
+                        <button type="submit" class="btn btn-secondary btn-sm">Webhook: Succeeded</button>
+                    </form>
+                    <form th:if="${tx.status.name() == 'AUTHORIZED' or tx.status.name() == 'CAPTURED'}"
+                          th:action="@{/dashboard/payments/{ref}/webhook(ref=${tx.referenceId})}" method="post">
+                        <input type="hidden" name="eventType" value="payment.failed">
+                        <button type="submit" class="btn btn-danger btn-sm">Webhook: Failed</button>
+                    </form>
+                    <form th:if="${tx.status.name() == 'COMPLETED'}"
+                          th:action="@{/dashboard/payments/{ref}/refund(ref=${tx.referenceId})}" method="post">
+                        <button type="submit" class="btn btn-secondary btn-sm">Refund</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>
