@@ -18,7 +18,14 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -117,5 +124,50 @@ class WebhookIntegrationTest extends AbstractIntegrationTest {
         assertThat(lateOkAck.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(lateOkAck.getBody().processingStatus()).isEqualTo(WebhookProcessingStatus.IGNORED_OUT_OF_ORDER);
         assertThat(lateOkAck.getBody().transactionStatus()).isEqualTo(PaymentStatus.FAILED);
+    }
+
+    @Test
+    void handlesConcurrentDuplicateWebhookDeliveriesSafely() throws Exception {
+        PaymentResponse payment = createPayment();
+        String eventId = "evt-concurrent-" + UUID.randomUUID();
+        String payload = """
+                {"eventId":"%s","eventType":"payment.succeeded","transactionReference":"%s"}
+                """.formatted(eventId, payment.referenceId());
+
+        int threads = 6;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch ready = new CountDownLatch(threads);
+        CountDownLatch start = new CountDownLatch(1);
+
+        List<Callable<ResponseEntity<WebhookAckResponse>>> calls = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            calls.add(() -> {
+                ready.countDown();
+                start.await();
+                return sendSignedWebhook(payload);
+            });
+        }
+
+        List<Future<ResponseEntity<WebhookAckResponse>>> futures = calls.stream().map(pool::submit).toList();
+        ready.await();
+        start.countDown();
+
+        List<WebhookAckResponse> acks = new ArrayList<>();
+        for (Future<ResponseEntity<WebhookAckResponse>> f : futures) {
+            ResponseEntity<WebhookAckResponse> resp = f.get();
+            assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
+            acks.add(resp.getBody());
+        }
+        pool.shutdown();
+
+        long processedCount = acks.stream()
+                .filter(a -> a.processingStatus() == WebhookProcessingStatus.PROCESSED)
+                .count();
+        long duplicateCount = acks.stream()
+                .filter(a -> a.processingStatus() == WebhookProcessingStatus.DUPLICATE_IGNORED)
+                .count();
+
+        assertThat(processedCount).isEqualTo(1);
+        assertThat(duplicateCount).isEqualTo(threads - 1);
     }
 }
