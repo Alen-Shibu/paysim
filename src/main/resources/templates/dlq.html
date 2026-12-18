@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Dead-Letter Queue - Payment Simulator</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: topbar(${activePage})}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <h1>Dead-Letter Queue</h1>
+    </div>
+
+    <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <section class="panel">
+        <h2>Failed Provider Operations</h2>
+        <p th:if="${#lists.isEmpty(entries)}" class="empty-state">Dead-letter queue is empty.</p>
+        <table th:if="${!#lists.isEmpty(entries)}">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Transaction Ref</th>
+                <th>Operation</th>
+                <th>Attempts</th>
+                <th>Last Error</th>
+                <th>Status</th>
+                <th>Retry Ref</th>
+                <th>Created At</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="entry : ${entries}">
+                <td class="mono" th:text="${entry.id}">1</td>
+                <td class="mono" th:text="${entry.transactionReference}">PAY-1</td>
+                <td class="mono" th:text="${entry.operation}">PROVIDER_AUTHORIZE</td>
+                <td class="mono" th:text="${entry.attempts}">3</td>
+                <td th:text="${entry.lastError}">Timeout</td>
+                <td>
+                    <span class="badge"
+                          th:classappend="' badge-' + ${#strings.toLowerCase(entry.status)}"
+                          th:text="${entry.status}">PENDING</span>
+                </td>
+                <td class="mono" th:text="${entry.retryTransactionReference != null ? entry.retryTransactionReference : '-'}">-</td>
+                <td class="mono" th:text="${#temporals.format(entry.createdAt, 'yyyy-MM-dd HH:mm:ss')}">2026-01-01</td>
+                <td class="actions-cell">
+                    <form th:if="${entry.status.name() == 'PENDING'}"
+                          th:action="@{/dashboard/dlq/{id}/retry(id=${entry.id})}" method="post">
+                        <button type="submit" class="btn btn-sm">Retry Payment</button>
+                    </form>
+                    <form th:if="${entry.status.name() == 'PENDING'}"
+                          th:action="@{/dashboard/dlq/{id}/resolve(id=${entry.id})}" method="post">
+                        <button type="submit" class="btn btn-secondary btn-sm">Mark Resolved</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>
